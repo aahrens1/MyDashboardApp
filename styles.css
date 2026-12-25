@@ -1,0 +1,132 @@
+@font-face { font-family: Literata; src: url(fonts/literata-latin-ext-wght-normal.woff2); font-weight: 200 900; unicode-range: U+0100-02FF, U+1E00-1EFF, U+20A0-20CF; font-display: swap }
+@font-face { font-family: Literata; src: url(fonts/literata-latin-wght-normal.woff2); font-weight: 200 900; unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+2000-206F, U+20AC, U+2122, U+2212; font-display: swap }
+@font-face { font-family: Literata; font-style: italic; src: url(fonts/literata-latin-ext-wght-italic.woff2); font-weight: 200 900; unicode-range: U+0100-02FF, U+1E00-1EFF; font-display: swap }
+@font-face { font-family: Literata; font-style: italic; src: url(fonts/literata-latin-wght-italic.woff2); font-weight: 200 900; unicode-range: U+0000-00FF, U+2000-206F, U+20AC; font-display: swap }
+@font-face { font-family: Schibsted; src: url(fonts/schibsted-grotesk-latin-ext-wght-normal.woff2); font-weight: 400 900; unicode-range: U+0100-02FF, U+1E00-1EFF; font-display: swap }
+@font-face { font-family: Schibsted; src: url(fonts/schibsted-grotesk-latin-wght-normal.woff2); font-weight: 400 900; unicode-range: U+0000-00FF, U+2000-206F, U+20AC; font-display: swap }
+
+:root {
+  color-scheme: light dark;
+  --ground: #f1f5f7; --sheet: #fff; --ink: #14242d; --soft: #51646f; --line: #cfdae0; --act: #0b5d7a;
+  --portugal: #1b6249; --czech: #234b8f; --other: #6b3f66; --alert: #9a2b1f;
+}
+@media (prefers-color-scheme: dark) { :root {
+  --ground: #101a20; --sheet: #18252d; --ink: #e4ecf0; --soft: #9fb1bb; --line: #30414b; --act: #7cc4de;
+  --portugal: #1d5a45; --czech: #274a85; --other: #5f3b5b; --alert: #f0998c;
+} }
+* { box-sizing: border-box }
+[hidden] { display: none !important }
+html { -webkit-text-size-adjust: 100% }
+body { margin: 0; background: var(--ground); color: var(--ink); font: 400 1rem/1.5 Schibsted, system-ui, sans-serif; overflow-wrap: break-word }
+h1, h2, h3, h4, p, ul { margin: 0 } ul { padding: 0 }
+a { color: var(--act); text-underline-offset: .18em; text-decoration-thickness: 1px }
+:focus-visible { outline: 3px solid var(--act); outline-offset: 2px }
+#view:focus { outline: 0 }
+.hide { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%) }
+button, .main, input, select, textarea { font: inherit; color: inherit }
+button, a.main { min-height: 2.75rem; padding: .5rem 1rem; border: 1px solid var(--line); border-radius: .4rem; background: var(--sheet); font-weight: 600; cursor: pointer; text-decoration: none; display: inline-flex; align-items: center }
+button.main, a.main { background: var(--act); border-color: var(--act); color: var(--sheet) }
+input:not([type=checkbox]), select { width: 100%; min-height: 2.75rem; padding: .5rem .75rem; border: 1px solid var(--soft); border-radius: .4rem; background: var(--sheet) }
+input[type=checkbox] { appearance: none; flex: none; width: 1.35rem; height: 1.35rem; margin: .08rem 0 0; border: 2px solid var(--soft); border-radius: .3rem; background: var(--sheet); cursor: pointer; position: relative }
+input[type=checkbox]:not(:disabled)::before { content: ""; position: absolute; inset: -.75rem }
+input[type=checkbox]:checked { background: var(--act); border-color: var(--act) }
+input[type=checkbox]:checked::after { content: ""; position: absolute; left: .32rem; top: .08rem; width: .32rem; height: .65rem; border: solid var(--sheet); border-width: 0 2.5px 2.5px 0; transform: rotate(42deg) }
+label { display: block; margin: 1rem 0 .3rem; font-weight: 600 }
+
+/* Frame */
+#column { padding: max(1.25rem, env(safe-area-inset-top)) 1.1rem calc(6.5rem + env(safe-area-inset-bottom)); max-width: 62rem; margin: 0 auto }
+#nav { position: fixed; z-index: 2; inset: auto 0 0; display: flex; background: var(--sheet); border-top: 1px solid var(--line); padding-bottom: env(safe-area-inset-bottom) }
+#nav a { flex: 1; display: grid; justify-items: center; gap: .1rem; padding: .55rem 0 .5rem; color: var(--soft); font-size: .8rem; font-weight: 500; text-decoration: none }
+#nav a[aria-current] { color: var(--ink); font-weight: 700; box-shadow: inset 0 3px var(--ink) }
+#nav svg { width: 1.45rem; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linejoin: round; stroke-linecap: round }
+#nav .sync { display: none }
+.top { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem 1rem; margin-bottom: 1.1rem }
+.top h1 { flex: 1 1 auto; font-size: clamp(1.7rem, 7.2vw, 2.4rem); line-height: 1.1; font-weight: 750; letter-spacing: -.025em }
+#sync-small { border: 0; background: none; padding: 0; color: var(--soft); font-size: .88rem; font-weight: 500; font-variant-numeric: tabular-nums }
+.bar { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin-bottom: 1.25rem }
+.back { display: inline-flex; align-items: center; min-height: 2.75rem; font-weight: 600 }
+.row { display: flex; flex-wrap: wrap; gap: .6rem 1rem; align-items: center; margin-top: 1rem }
+.notice { background: var(--sheet); border: 2px solid var(--alert); border-radius: .5rem; padding: .9rem 1rem; margin-bottom: 1.1rem }
+.notice pre { white-space: pre-wrap; max-height: 14rem; overflow: auto }
+.problem { color: var(--alert); font-weight: 600; margin-top: .7rem }
+.empty, .hint, .aside { color: var(--soft) } .hint { font-size: .92rem; margin: .6rem 0 1.1rem }
+#toast { position: fixed; z-index: 3; left: 50%; bottom: calc(5.5rem + env(safe-area-inset-bottom)); translate: -50%; background: var(--ink); color: var(--ground); border-radius: .4rem; padding: .6rem 1rem; font-weight: 600; white-space: nowrap }
+#toast:empty { display: none }
+summary { cursor: pointer; min-height: 2.75rem; display: flex; align-items: center; font-weight: 600 }
+summary::-webkit-details-marker { display: none }
+summary::before { content: ""; flex: none; width: .5rem; height: .5rem; margin-right: .7rem; border: solid var(--soft); border-width: 0 2px 2px 0; rotate: -45deg }
+details[open] > summary::before { rotate: 45deg }
+
+/* Today */
+.week { display: grid; grid-template-columns: repeat(7, 1fr); margin: 0 -.35rem 1.1rem }
+.week a { display: grid; justify-items: center; padding: .4rem 0; border-radius: .5rem; color: var(--soft); text-decoration: none; font-size: .82rem }
+.week b { font-size: 1.15rem; line-height: 1.35; font-weight: 600; color: var(--ink); font-variant-numeric: tabular-nums }
+.week i { display: flex; gap: 3px; height: 4px } .week em { width: 12px; border-radius: 2px; background: var(--c) }
+.week a[aria-current] { background: var(--sheet); box-shadow: inset 0 0 0 2px var(--ink) }
+.c-portugal { --c: var(--portugal) } .c-czech { --c: var(--czech) }
+[class*="c-"]:not(.c-portugal, .c-czech) { --c: var(--other) }
+.panels { display: grid; gap: .8rem; margin: 0 -1.1rem }
+.panel { background: var(--c); color: #fff; padding: 1.1rem 1.1rem 1.25rem }
+.panel a { color: inherit; text-decoration: none } .panel a:hover { text-decoration: underline }
+.panel :focus-visible { outline-color: #fff }
+.panel h2 { font-size: 1.05rem; font-weight: 650; display: flex; flex-wrap: wrap; gap: 0 .7rem; align-items: baseline }
+.panel small { font-weight: 400; font-size: .88rem }
+.panel .lead { display: block; font-size: clamp(1.6rem, 7vw, 2.15rem); line-height: 1.12; font-weight: 750; letter-spacing: -.022em; margin: .55rem 0 .9rem; text-wrap: balance }
+.panel ul { list-style: none } .panel li { border-top: 1px solid #ffffff55 } .panel li a { display: block; padding: .65rem 0; line-height: 1.35; font-weight: 500 } .panel li:last-child a { padding-bottom: 0 }
+.pair { display: grid; gap: 2rem; margin-top: 2rem }
+.pair h2, .todo h2, .settings h2, .setup h2 { font-size: 1.25rem; font-weight: 700; letter-spacing: -.01em; margin-bottom: .4rem } .pair h2 a { color: inherit; text-decoration: none }
+.tasks { list-style: none } .tasks li { display: flex; gap: .8rem; padding: .62rem 0 .62rem calc(var(--depth, 0) * 1.6rem); border-bottom: 1px solid var(--line); line-height: 1.4 }
+.tasks li a { color: inherit } .tasks .done span { color: var(--soft); text-decoration: line-through } .tasks span { min-width: 0 }
+.more { padding-top: .6rem }
+
+/* Reading */
+.prose { font: 400 1.1rem/1.62 Literata, Georgia, serif; max-width: 38rem }
+.prose :is(h1, h2, h3, h4) { font-family: Schibsted, system-ui, sans-serif; line-height: 1.2; letter-spacing: -.015em; text-wrap: balance; margin: 2rem 0 .5rem }
+.prose h1 { font-size: 1.9rem; margin-top: 0 } .prose h2 { font-size: 1.4rem } .prose h3 { font-size: 1.15rem }
+.prose p, .prose ul, .prose ol, .prose blockquote, .prose table, .prose pre { margin: 0 0 1rem }
+.prose :is(ul, ol) { padding-left: 1.25rem } .prose li { margin-bottom: .55rem } .prose li::marker { color: var(--soft) }
+.prose li.box { list-style: none; margin-left: -1.25rem } .prose .box > input, .prose .box > p > input { vertical-align: -.28rem; margin-right: .6rem }
+.prose blockquote { border-left: 3px solid var(--line); padding-left: 1rem; color: var(--soft) }
+.prose table { border-collapse: collapse; display: block; overflow-x: auto; font: 1rem/1.4 Schibsted, sans-serif } .prose :is(th, td) { border-bottom: 1px solid var(--line); padding: .45rem .8rem .45rem 0; text-align: left }
+.prose pre { background: var(--sheet); padding: .8rem; overflow-x: auto; border-radius: .4rem } .prose code { font-size: .88em } .prose img { max-width: 100% }
+.edition header { background: var(--c); color: #fff; margin: calc(-1 * max(1.25rem, env(safe-area-inset-top))) -1.1rem 0; padding: max(.4rem, env(safe-area-inset-top)) 1.1rem 1.1rem }
+.edition header a { color: #fff } .edition header h1 { font-size: 2rem; line-height: 1.1; font-weight: 750; letter-spacing: -.025em }
+.edition .prose section { scroll-margin-top: .5rem } .edition .prose section > h2 { margin-top: 0; padding-top: 1.7rem }
+.edition .prose p:last-child > em:only-child { font: 400 .92rem/1.5 Schibsted, sans-serif; color: var(--soft) }
+
+/* Papers */
+.day { border-top: 2px solid var(--ink); margin-bottom: 1.2rem } .day h2 { font-size: 1.25rem; flex: 1 } .day summary span { font-weight: 500; color: var(--soft) }
+.day h3 { font-size: 1rem; font-weight: 650; color: var(--soft); margin: 1rem 0 .1rem }
+.paper { display: flex; gap: .8rem; padding: .9rem 0; border-bottom: 1px solid var(--line) } .paper > div { min-width: 0; max-width: 42rem }
+.paper h4 { font-size: 1.1rem; line-height: 1.3; font-weight: 650; text-wrap: pretty } .paper h4 a { color: inherit; text-decoration-color: var(--soft) }
+.paper p { font: 400 1rem/1.55 Literata, Georgia, serif; margin-top: .5rem } .paper .who, .paper .saved { font: 400 .92rem/1.45 Schibsted, sans-serif; color: var(--soft); margin-top: .3rem }
+.quiet { border: 0; background: none; padding: 0; color: var(--act); font-size: .95rem }
+.paper.done > div > :not(h4, .who) { display: none } .paper.done h4 { font-weight: 450; color: var(--soft) }
+.aside { padding: .8rem 0; font-size: .92rem }
+
+/* To-dos, notes, settings */
+.todo section { margin-top: 1.8rem } .todo > details { margin-top: 1.5rem } .add label { margin-top: .6rem } .add button { margin-top: .8rem }
+.notelist { list-style: none; margin-top: .6rem } .notelist a { display: block; padding: .8rem 0; border-bottom: 1px solid var(--line); color: inherit; text-decoration: none }
+.notelist b { font-weight: 650; font-size: 1.08rem } .notelist small { color: var(--soft); margin-left: .6rem } .notelist span { display: block; color: var(--soft); white-space: nowrap; overflow: hidden; text-overflow: ellipsis } #none { margin-top: 1rem }
+#editor { width: 100%; height: calc(100dvh - 11.5rem); min-height: 12rem; padding: 1rem; border: 1px solid var(--line); border-radius: .4rem; background: var(--sheet); font: 400 1.05rem/1.6 Literata, Georgia, serif; resize: none }
+.danger { margin-top: 3rem; border-top: 1px solid var(--line) } .danger summary { color: var(--soft); font-weight: 500 } .danger button { margin-top: .8rem; color: var(--alert); border-color: var(--alert) }
+.setup { max-width: 34rem } .setup section { margin-top: 1.8rem }
+
+@media (min-width: 56rem) {
+  body { display: grid; grid-template-columns: 13rem minmax(0, 1fr) }
+  body:has(#nav[hidden]) { display: block }
+  #nav { position: sticky; inset: 0 auto auto 0; top: 0; height: 100dvh; flex-direction: column; gap: .2rem; padding: 1.6rem .8rem; border: 0; border-right: 1px solid var(--line) }
+  #nav a { flex: none; grid-template-columns: auto 1fr; justify-items: start; align-items: center; gap: .75rem; padding: .6rem .7rem; font-size: 1rem; border-radius: .4rem }
+  #nav a[aria-current] { box-shadow: none; background: var(--ground) }
+  #nav .sync { display: block; margin-top: auto; border: 0; background: none; color: var(--soft); font-weight: 500; font-size: .92rem; text-align: left; padding: .5rem .7rem }
+  #sync-small { display: none }
+  #column { width: 100%; padding: 2.2rem 2.5rem 4rem }
+  .week { width: 26rem; margin-inline: 0 }
+  .panels { grid-template-columns: 1fr 1fr; margin: 0 } .panel { padding: 1.4rem 1.5rem 1.6rem } .panel:only-child { grid-column: 1 / -1 }
+  .pair { grid-template-columns: 1fr 1fr; gap: 2.5rem }
+  .edition header { margin: 0; padding: .6rem 1.5rem 1.3rem } .edition .prose { padding-left: 1.5rem }
+  #editor { height: calc(100dvh - 9rem) }
+  #toast { bottom: 2rem }
+}
+
+.tasks small { color: var(--soft); font-size: .85rem } .tasks .tip { display: block; margin-top: .3rem; font-size: .92rem }
