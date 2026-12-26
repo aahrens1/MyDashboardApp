@@ -7,11 +7,11 @@ A small web app for reading and editing the Markdown files in the private `MyDas
 ## Try it on this computer
 
 ```
-cd MyDashboardApp
+cd App
 python3 -m http.server 8642
 ```
 
-Then open http://localhost:8642. Choose "Open with sample data", or connect to GitHub.
+`App` is the local folder of this repository. If you cloned it under its original name, use `cd MyDashboardApp`. Then open http://localhost:8642. Choose "Open with sample data", or connect to GitHub.
 
 ## Put it online with GitHub Pages
 
