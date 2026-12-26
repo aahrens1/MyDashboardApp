@@ -11,7 +11,7 @@ cd App
 python3 -m http.server 8642
 ```
 
-`App` is the local folder of this repository. If you cloned it under its original name, use `cd MyDashboardApp`. Then open http://localhost:8642. Choose "Open with sample data", or connect to GitHub.
+`App` is the local folder of this repository. If you cloned it under its original name, use `cd MyDashboardApp`. Then open http://localhost:8642. Choose "Open with sample data" (only offered on this computer, not on the public site), or connect to GitHub with the account name, the repository name and an access key.
 
 ## Put it online with GitHub Pages
 

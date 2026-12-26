@@ -255,26 +255,38 @@ function afterNote(path) {
 
 // --- Settings ---
 
+const local = ['localhost', '127.0.0.1'].includes(location.hostname);
+
+// Before connecting, the page is public, so it says as little as possible.
+function login() {
+  return `<header class="top"><h1>My Dashboard</h1></header><section>
+    <label for="owner">Account</label><input id="owner" autocapitalize="off" autocomplete="off">
+    <label for="repo">Repository</label><input id="repo" autocapitalize="off" autocomplete="off">
+    <label for="token">Key</label><input id="token" type="password" autocomplete="off">
+    <button class="main" data-act="connect">Connect</button><p id="problem" class="problem" role="alert"></p></section>
+    ${local ? '<section><button data-act="demo">Open with sample data</button></section>' : ''}`;
+}
+
 function setup() {
-  const c = config && !config.demo ? config : { owner: 'aahrens1', repo: 'MyDashboard', branch: 'main' };
-  return `${config ? top('Settings') : '<header class="top"><h1>My Dashboard</h1></header><p>News, papers, to-dos and notes, stored in your own GitHub repository.</p>'}
-    <section><h2>${config && !config.demo ? 'Connection' : 'Connect to GitHub'}</h2>
+  if (!config) return login();
+  const c = config.demo ? { owner: '', repo: '', branch: 'main' } : config;
+  return `${top('Settings')}
+    <section><h2>${config.demo ? 'Connect to GitHub' : 'Connection'}</h2>
     <label for="owner">GitHub account</label><input id="owner" value="${esc(c.owner)}" autocapitalize="off" autocomplete="off">
     <label for="repo">Data repository</label><input id="repo" value="${esc(c.repo)}" autocapitalize="off" autocomplete="off">
     <label for="branch">Branch</label><input id="branch" value="${esc(c.branch)}" autocapitalize="off" autocomplete="off">
     <label for="token">Access key</label><input id="token" type="password" autocomplete="off" placeholder="${c.token ? 'Saved on this device. Fill in to replace it.' : 'github_pat_…'}">
     <p class="hint">Create the key on GitHub as a <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener noreferrer">fine-grained personal access token</a>. Select only the data repository, and give “Contents” the permission “Read and write”. The key is stored in this browser and sent only to GitHub.</p>
     <button class="main" data-act="connect">${c.token ? 'Save connection' : 'Connect'}</button><p id="problem" class="problem" role="alert"></p></section>
-    ${!config ? '<section><h2>Just looking?</h2><p>Try the app with invented content. Nothing is saved.</p><button data-act="demo">Open with sample data</button></section>' : ''}
-    ${config ? `<section><h2>${config.demo ? 'Sample data' : 'This device'}</h2><p>${config.demo ? 'You are looking at invented content.' : 'Disconnecting removes the access key and the local copy from this browser. Your repository is not changed.'}</p>
-      ${!config.demo && repo.pending() + repo.conflicts().length ? `<p class="problem">${repo.pending() + repo.conflicts().length} changed files have not been sent. Disconnecting deletes these changes.</p>` : ''}<button data-act="disconnect">${config.demo ? 'Close sample data' : 'Disconnect this device'}</button></section>` : ''}`;
+    <section><h2>${config.demo ? 'Sample data' : 'This device'}</h2><p>${config.demo ? 'You are looking at invented content.' : 'Disconnecting removes the access key and the local copy from this browser. Your repository is not changed.'}</p>
+      ${!config.demo && repo.pending() + repo.conflicts().length ? `<p class="problem">${repo.pending() + repo.conflicts().length} changed files have not been sent. Disconnecting deletes these changes.</p>` : ''}<button data-act="disconnect">${config.demo ? 'Close sample data' : 'Disconnect this device'}</button></section>`;
 }
 
 async function connect() {
-  const next = Object.fromEntries(['owner', 'repo', 'branch', 'token'].map(k => [k, $('#' + k).value.trim()]));
+  const next = Object.fromEntries(['owner', 'repo', 'branch', 'token'].map(k => [k, $('#' + k)?.value.trim() ?? 'main']));
   if (!next.token) next.token = config?.token ?? '';
   const problem = $('#problem');
-  if (Object.values(next).some(v => !v)) return problem.textContent = 'Fill in all four fields.';
+  if (Object.values(next).some(v => !v)) return problem.textContent = 'Fill in all fields.';
   problem.textContent = 'Checking the connection…';
   try {
     await new Repo({ config: next, storage: null, fetch: (...a) => fetch(...a) }).api('GET', `git/trees/${encodeURIComponent(next.branch)}`);
