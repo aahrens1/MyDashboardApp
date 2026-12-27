@@ -19,13 +19,22 @@ python3 -m http.server 8642
 2. On GitHub, open Settings, then Pages. Choose "Deploy from a branch", then `main` and `/ (root)`.
 3. Open the address that GitHub shows, on the phone. In Chrome's menu, choose "Add to Home screen" or "Install app".
 
+Turn on "Enforce HTTPS" in the same settings before you enter an access key.
+
 On a free GitHub account, Pages needs a public repository.
+
+## Screens
+
+- **Today** shows open to-dos and papers to look at.
+- **News** shows the latest edition for each country, with a week to pick a day. The countries always shown are set in `PLACES` in `js/app.js`. Others appear once the folder `news/` has an edition for them.
+- **Papers** and **To-dos** can be ticked off.
+- **Notes** are grouped by their folder in `notes/`. "Move or rename" on a note changes its folder. A link such as `[[Name]]` also finds a note in another folder, if only one note has that name.
 
 ## The access key
 
 Create a fine-grained personal access token on GitHub. Allow only the `MyDashboard` repository, with "Contents: Read and write", and set an expiry date. Use a separate key for each device, so that you can cancel one if you lose the phone.
 
-The key is stored unencrypted in the browser of that device. All GitHub Pages sites of one account share this storage, so do not host code you do not trust under the same account.
+The key is stored unencrypted in the browser of that device. GitHub Pages sites of one account normally share this storage, because they have the same domain, so do not host code you do not trust under the same account.
 
 ## How saving works
 
