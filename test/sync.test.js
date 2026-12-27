@@ -132,3 +132,10 @@ test('the format of the to-do task is read', () => {
   assert.deepEqual(g[0].items[0].notes, ['Suggestion: call']); assert.equal(g[0].items[2].depth, 1);
   assert.equal(shortLabel(g[0].items[0].label), 'Do it (due 2027-01-05)'); assert.equal(shortLabel('a — b'), 'a — b');
 });
+
+test('a moved note is saved in its new place before the old copy is deleted', async () => {
+  const g = github({ 'notes/A.md': 'text\n' }), r = make(g); await r.sync();
+  r.write('notes/Topic/A.md', r.text('notes/A.md')); r.remove('notes/A.md'); await r.sync();
+  assert.deepEqual(g.log.filter(l => !l.startsWith('GET')), ['PUT contents/notes/Topic/A.md', 'DELETE contents/notes/A.md']);
+  assert.deepEqual([...g.files.keys()], ['notes/Topic/A.md']); assert.equal(r.pending(), 0);
+});

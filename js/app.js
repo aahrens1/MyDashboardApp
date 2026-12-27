@@ -12,11 +12,18 @@ const iso = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')
 const asDate = s => new Date(s + 'T12:00');
 const say = (s, o) => asDate(s).toLocaleDateString('en-GB', o);
 const LONG = { weekday: 'long', day: 'numeric', month: 'long' };
-const READING = 'notes/Paper reading list.md';
+// Finds a note by its path or, if it was moved to another folder, by its name.
+const findNote = name => {
+  const path = `notes/${name}.md`;
+  if (repo.text(path) !== null) return path;
+  const found = repo.paths('notes/').filter(p => p.toLowerCase().endsWith(`/${name}.md`.toLowerCase()));
+  return found.length === 1 ? found[0] : path;
+};
+const readingList = () => findNote('Paper reading list');
 const PLACES = { portugal: 'Portugal', czech: 'Czech Republic' };
 const place = k => PLACES[k] ?? k[0].toUpperCase() + k.slice(1).replace(/-/g, ' ');
 const ICONS = {
-  today: 'M4 5h16v15H4zM4 10h16M8 3v4M16 3v4', papers: 'M6 3h9l4 4v14H6zM9 11h7M9 15h7', todo: 'M4 6l2 2 3-4M4 17l2 2 3-4M13 7h7M13 18h7',
+  today: 'M4 5h16v15H4zM4 10h16M8 3v4M16 3v4', news: 'M4 5h13v14H6a2 2 0 0 1-2-2zM17 9h3v8a2 2 0 0 1-2 2h-1M7 9h7M7 12h7M7 15h4', papers: 'M6 3h9l4 4v14H6zM9 11h7M9 15h7', todo: 'M4 6l2 2 3-4M4 17l2 2 3-4M13 7h7M13 18h7',
   notes: 'M5 4h14v11l-5 5H5zM14 20v-5h5', settings: 'M4 7h9M17 7h3M4 17h3M11 17h9M15 5v4M9 15v4',
 };
 
@@ -24,7 +31,7 @@ DOMPurify.addHook('afterSanitizeAttributes', n => {
   if (n.tagName === 'A' && /^https?:/.test(n.getAttribute('href') ?? '')) { n.target = '_blank'; n.rel = 'noopener noreferrer'; }
 });
 function clean(html) { return DOMPurify.sanitize(html, { FORBID_TAGS: ['style', 'form', 'iframe'], FORBID_ATTR: ['style', 'id', 'data-act'] }); }
-const wiki = t => t.replace(/\[\[([^\]|\n]+)(?:\|([^\]\n]+))?\]\]/g, (_, to, as) => `[${as ?? to}](${link('note', `notes/${to.trim()}.md`).replace(/[()]/g, c => c === '(' ? '%28' : '%29')})`);
+const wiki = t => t.replace(/\[\[([^\]|\n]+)(?:\|([^\]\n]+))?\]\]/g, (_, to, as) => `[${as ?? to}](${link('note', findNote(to.trim())).replace(/[()]/g, c => c === '(' ? '%28' : '%29')})`);
 const md = t => clean(marked.parse(wiki(hideComments(t))));
 const inline = t => clean(marked.parseInline(wiki(t)));
 
@@ -85,7 +92,7 @@ async function sync() {
 // --- Frame ---
 
 const route = () => location.hash.replace(/^#\/?/, '').split('/').map(decodeURIComponent);
-const TABS = [['today', 'Today'], ['papers', 'Papers'], ['todo', 'To-dos'], ['notes', 'Notes'], ['settings', 'Settings']];
+const TABS = [['today', 'Today'], ['news', 'News'], ['papers', 'Papers'], ['todo', 'To-dos'], ['notes', 'Notes'], ['settings', 'Settings']];
 
 function syncText() {
   if (config?.demo) return 'Sample data';
@@ -98,7 +105,7 @@ function syncText() {
 }
 
 function renderChrome() {
-  const [page] = route(); const active = { news: 'today', note: 'notes', '': 'today' }[page] ?? page;
+  const [page] = route(); const active = { note: 'notes', '': 'today' }[page] ?? page;
   $('#nav').hidden = !config;
   $('#nav').innerHTML = TABS.map(([k, label]) => `<a href="#/${k}" ${k === active ? 'aria-current="page"' : ''}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${ICONS[k]}"/></svg><span>${label}</span></a>`).join('')
     + `<button class="sync" data-act="sync" title="Sync now">${esc(syncText())}</button>`;
@@ -132,29 +139,11 @@ const top = (title, extra = '') => `<header class="top"><h1>${title}</h1>${extra
 
 // --- Today ---
 
-const datesOf = prefix => repo.paths(prefix).map(p => p.slice(prefix.length, -3)).filter(d => /^\d{4}-\d\d-\d\d$/.test(d));
-const places = () => [...new Set(repo.paths('news/').map(p => p.split('/')).filter(p => p.length === 3).map(p => p[1]))].sort((a, b) => (b === 'portugal') - (a === 'portugal') || a.localeCompare(b));
-
-function today(day) {
-  const now = iso(new Date());
-  if (!/^\d{4}-\d\d-\d\d$/.test(day ?? '')) day = now;
-  const week = Array.from({ length: 7 }, (_, i) => { const d = asDate(now); d.setDate(d.getDate() - 6 + i); return iso(d); });
-  const all = places();
-  const strip = week.map(d => `<a href="#/today/${d}" ${d === day ? 'aria-current="date"' : ''} aria-label="${say(d, LONG)}"><span>${say(d, { weekday: 'short' })}</span><b>${+d.slice(8)}</b><i>${all.filter(p => repo.text(`news/${p}/${d}.md`) !== null).map(p => `<em class="c-${esc(p)}"></em>`).join('')}</i></a>`).join('');
-
-  const panels = all.map(p => {
-    const date = datesOf(`news/${p}/`).filter(d => d <= day).at(-1);
-    if (!date) return '';
-    const [lead, ...rest] = headlines(repo.text(`news/${p}/${date}.md`));
-    return `<section class="panel c-${esc(p)}"><h2><a href="${link('news', p, date)}">${esc(place(p))}</a>${date === day ? '' : `<small>from ${say(date, LONG)}</small>`}</h2>
-      ${lead ? `<a class="lead" href="${link('news', p, date, lead.i)}">${inline(lead.title)}</a>` : `<a class="lead" href="${link('news', p, date)}">Read the edition</a>`}
-      ${rest.length ? `<ul>${rest.map(h => `<li><a href="${link('news', p, date, h.i)}">${inline(h.title)}</a></li>`).join('')}</ul>` : ''}</section>`;
-  }).join('');
-
+const datesOf = prefix => repo.paths(prefix).map(p => p.slice(prefix.length, -3)).filter(d => DAY.test(d));
+function today() {
   const todos = parseTodo(repo.text('todo.md') ?? '').flatMap(g => g.items).filter(t => !t.done);
   const papers = datesOf('papers/').reverse().flatMap(d => parsePapers(repo.text(`papers/${d}.md`)).slice(0, 1).flatMap(g => g.items.filter(i => !i.done).map(i => ({ ...i, path: `papers/${d}.md` }))));
-  return top(say(day, LONG)) + `<div class="week">${strip}</div>`
-    + (panels ? `<div class="panels">${panels}</div>` : `<p class="empty">No news yet. Editions appear here once a task has saved one.</p>`)
+  return top(say(iso(new Date()), LONG))
     + `<div class="pair"><section><h2><a href="#/todo">To-dos</a></h2>${todos.length ? `<ul class="tasks">${todos.slice(0, 6).map(t => taskItem({ ...t, label: shortLabel(t.label), notes: [] }, 'todo.md')).join('')}</ul>${todos.length > 6 ? `<p class="more"><a href="#/todo">${todos.length - 6} more</a></p>` : ''}` : '<p class="empty">Nothing open.</p>'}</section>
       <section><h2><a href="#/papers">Papers to look at</a></h2>${papers.length ? `<ul class="tasks">${papers.slice(0, 5).map(i => `<li>${tick(i, i.path, i.title)}<span><a href="${esc(safeUrl(i.url))}" target="_blank" rel="noopener noreferrer">${esc(i.title)}</a></span></li>`).join('')}</ul>${papers.length > 5 ? `<p class="more"><a href="#/papers">${papers.length - 5} more</a></p>` : ''}` : '<p class="empty">All seen.</p>'}</section></div>`;
 }
@@ -163,11 +152,35 @@ const safeUrl = u => /^https?:\/\//.test(u) ? u : '#/papers';
 const tick = (t, path, label) => `<input type="checkbox" ${t.done ? 'checked' : ''} data-act="tick" data-path="${esc(path)}" data-line="${t.line}" data-raw="${esc(t.raw)}" aria-label="${esc(label)}">`;
 const taskItem = (t, path) => `<li class="${t.done ? 'done' : ''}" style="--depth:${t.depth}">${tick(t, path, t.label)}<span>${inline(t.label)}${t.done ? '' : t.notes.map(n => `<small class="tip">${inline(n)}</small>`).join('')}</span></li>`;
 
+// --- News ---
+
+const DAY = /^\d{4}-\d\d-\d\d$/;
+const places = () => [...new Set([...Object.keys(PLACES), ...repo.paths('news/').map(p => p.split('/')).filter(p => p.length === 3).map(p => p[1])])];
+
+function newsDay(day) {
+  const now = iso(new Date());
+  if (!DAY.test(day ?? '')) day = now;
+  const week = Array.from({ length: 7 }, (_, i) => { const d = asDate(now); d.setDate(d.getDate() - 6 + i); return iso(d); });
+  const all = places();
+  const strip = week.map(d => `<a href="#/news/${d}" ${d === day ? 'aria-current="date"' : ''} aria-label="${say(d, LONG)}"><span>${say(d, { weekday: 'short' })}</span><b>${+d.slice(8)}</b><i>${all.filter(p => repo.text(`news/${p}/${d}.md`) !== null).map(p => `<em class="c-${esc(p)}"></em>`).join('')}</i></a>`).join('');
+
+  const panels = all.map(p => {
+    const date = datesOf(`news/${p}/`).filter(d => d <= day).at(-1);
+    if (!date) return `<section class="panel c-${esc(p)}"><h2>${esc(place(p))}</h2><p>No edition yet.</p></section>`;
+    const [lead, ...rest] = headlines(repo.text(`news/${p}/${date}.md`));
+    return `<section class="panel c-${esc(p)}"><h2><a href="${link('news', p, date)}">${esc(place(p))}</a>${date === day ? '' : `<small>from ${say(date, LONG)}</small>`}</h2>
+      ${lead ? `<a class="lead" href="${link('news', p, date, lead.i)}">${inline(lead.title)}</a>` : `<a class="lead" href="${link('news', p, date)}">Read the edition</a>`}
+      ${rest.length ? `<ul>${rest.map(h => `<li><a href="${link('news', p, date, h.i)}">${inline(h.title)}</a></li>`).join('')}</ul>` : ''}</section>`;
+  }).join('');
+  return top('News') + `<div class="week">${strip}</div><div class="panels">${panels}</div>`;
+}
+
 function news(p, date) {
+  if (!p || DAY.test(p)) return newsDay(p);
   const text = repo.text(`news/${p}/${date}.md`);
-  if (text === null) return top(esc(place(p ?? 'news'))) + '<p class="empty">This edition is not on this device. <a href="#/today">Back to today</a></p>';
+  if (text === null) return top(esc(place(p ?? 'news'))) + '<p class="empty">This edition is not on this device. <a href="#/news">Back to the news</a></p>';
   const dates = datesOf(`news/${p}/`), i = dates.indexOf(date);
-  return `<article class="edition c-${esc(p)}"><header><a class="back" href="${link('today', date)}">Back</a><h1>${esc(place(p))}</h1><p>${say(date, { ...LONG, year: 'numeric' })}</p></header><div class="prose">
+  return `<article class="edition c-${esc(p)}"><header><a class="back" href="${link('news', date)}">News</a><h1>${esc(place(p))}</h1><p>${say(date, { ...LONG, year: 'numeric' })}</p></header><div class="prose">
     ${parseSections(text).sections.map((s, n) => `<section data-n="${n}"><h2>${inline(s.title)}</h2>${md(s.body)}</section>`).join('')}</div>
     <footer class="row">${dates[i - 1] ? `<a href="${link('news', p, dates[i - 1])}">Previous edition</a>` : ''}${dates[i + 1] ? `<a href="${link('news', p, dates[i + 1])}">Next edition</a>` : ''}</footer></article>`;
 }
@@ -175,7 +188,7 @@ function news(p, date) {
 // --- Papers ---
 
 function papers() {
-  const list = repo.text(READING) ?? '';
+  const list = repo.text(readingList()) ?? '';
   const days = datesOf('papers/').reverse();
   if (!days.length) return top('Papers') + '<p class="empty">No papers yet. They appear here once the papers task has saved a list.</p>';
   return top('Papers') + days.map((d, n) => {
@@ -208,15 +221,22 @@ function todo() {
 
 // --- Notes ---
 
+const folderOf = path => noteName(path).split('/').slice(0, -1).join('/');
+const folders = () => [...new Set(repo.paths('notes/').map(folderOf))].filter(Boolean).sort((a, b) => a.localeCompare(b));
+const openFolders = () => JSON.parse(sessionStorage.folders ?? '[]');
+
+function noteItem(p) {
+  const text = hideComments(repo.text(p)).replace(/^# .*\n/, '');
+  const teaser = text.replace(/\]\([^)]*\)/g, '').replace(/[#*_`>[\]|]|^\s*-( x?)?/gm, ' ').replace(/\s+/g, ' ').trim().slice(0, 110);
+  return `<li data-path="${esc(p)}"><a href="${link('note', p)}"><b>${esc(noteName(p).split('/').pop())}</b><span>${esc(teaser)}</span></a></li>`;
+}
 function notes() {
-  const all = repo.paths('notes/');
+  const all = repo.paths('notes/'), list = f => all.filter(p => folderOf(p) === f), loose = list('');
   return top('Notes', '<button class="main" data-act="new-note">New note</button>')
     + `<label class="hide" for="search">Search notes</label><input id="search" type="search" placeholder="Search notes">
-    <ul class="notelist">${all.map(p => {
-      const name = noteName(p), text = hideComments(repo.text(p)).replace(/^# .*\n/, '');
-      const teaser = text.replace(/\]\([^)]*\)/g, '').replace(/[#*_`>[\]|]|^\s*-( x?)?/gm, ' ').replace(/\s+/g, ' ').trim().slice(0, 110);
-      return `<li data-path="${esc(p)}"><a href="${link('note', p)}"><b>${esc(name.split('/').pop())}</b>${name.includes('/') ? `<small>${esc(name.slice(0, name.lastIndexOf('/')))}</small>` : ''}<span>${esc(teaser)}</span></a></li>`;
-    }).join('')}</ul><p class="empty" id="none" ${all.length ? 'hidden' : ''}>${all.length ? 'No note contains this.' : 'No notes yet. Choose New note to write one.'}</p>`;
+    ${folders().map(f => `<details class="folder" data-key="${esc(f)}" ${openFolders().includes(f) ? 'open' : ''}><summary><h2>${esc(f)}</h2><span>${list(f).length}</span></summary><ul class="notelist">${list(f).map(noteItem).join('')}</ul></details>`).join('')}
+    ${loose.length ? `<section class="folder"><h2>Not in a folder</h2><ul class="notelist">${loose.map(noteItem).join('')}</ul></section>` : ''}
+    <p class="empty" id="none" ${all.length ? 'hidden' : ''}>${all.length ? 'No note contains this.' : 'No notes yet. Choose New note to write one.'}</p>`;
 }
 function filterNotes(q) {
   const words = q.toLowerCase().split(/\s+/).filter(Boolean); let n = 0;
@@ -224,7 +244,29 @@ function filterNotes(q) {
     const hay = (li.dataset.path + ' ' + repo.text(li.dataset.path)).toLowerCase();
     li.hidden = !words.every(w => hay.includes(w)); n += !li.hidden;
   }
+  // Open the folders with matches while searching, then go back to how they were.
+  for (const f of document.querySelectorAll('.folder')) {
+    f.hidden = !f.querySelector('li:not([hidden])');
+    if (f.dataset.key) f.open = words.length > 0 || openFolders().includes(f.dataset.key);
+  }
   $('#none').hidden = n > 0;
+}
+
+// The form for a new note, and for moving or renaming one.
+function noteForm({ title, name, folder, act, button, back, path = '' }) {
+  $('#view').innerHTML = `<header class="top"><h1>${title}</h1></header><label for="name">Name</label><input id="name" value="${esc(name)}" autocomplete="off">
+    <label for="folder">Folder</label><input id="folder" value="${esc(folder)}" list="folders" autocomplete="off" placeholder="Choose one or type a new name"><datalist id="folders">${folders().map(f => `<option value="${esc(f)}"></option>`).join('')}</datalist>
+    <p id="problem" class="problem" role="alert"></p><div class="row"><button class="main" id="note-ok" data-act="${act}" data-path="${esc(path)}">${button}</button><a href="${back}" data-act="cancel">Cancel</a></div>`;
+  editing = { path: null };
+}
+// Reads the form. Returns the new path, or null after showing what is wrong.
+function formPath(current) {
+  const parts = s => s.trim().split('/').map(x => x.trim());
+  const folder = $('#folder').value.trim(), name = [...(folder ? parts(folder) : []), ...parts($('#name').value.trim().replace(/\.md$/, ''))].join('/');
+  const problem = /[\\:*?"<>|#^[\]]/.test(name) ? 'Leave out these characters: \\ : * ? " < > | # ^ [ ]' : name.split('/').some(s => !s || s.startsWith('.')) ? 'Enter a name that does not start with a dot.'
+    : repo.paths('notes/').some(p => p !== current && p.toLowerCase() === `notes/${name}.md`.toLowerCase()) ? 'A note with this name exists already in this folder.' : '';
+  $('#problem').textContent = problem;
+  return problem ? null : `notes/${name}.md`;
 }
 
 function note(path, mode) {
@@ -240,7 +282,7 @@ function note(path, mode) {
   const own = text.trimStart().startsWith('# ');
   return `<header class="bar"><a class="back" href="${back}">Notes</a><button id="sync-small" data-act="sync">${esc(syncText())}</button><a class="main" href="${link('note', path, 'edit')}">Edit</a></header>
     <article class="prose">${own ? '' : `<h1>${esc(name)}</h1>`}${md(text)}</article>
-    ${isTodo ? '' : `<details class="danger" data-key="delete"><summary>Delete this note</summary><p>It disappears from all your devices. Older versions stay in the Git history.</p><button data-act="delete" data-path="${esc(path)}">Delete note</button></details>`}`;
+    ${isTodo ? '' : `<p class="row"><button data-act="move-note" data-path="${esc(path)}">Move or rename</button></p><details class="danger" data-key="delete"><summary>Delete this note</summary><p>It disappears from all your devices. Older versions stay in the Git history.</p><button data-act="delete" data-path="${esc(path)}">Delete note</button></details>`}`;
 }
 function afterNote(path) {
   if (editing) { const box = $('#editor'); box.value = repo.text(path) ?? ''; if (!box.value.trim() || route()[3]) box.focus(); return; }
@@ -317,21 +359,29 @@ const actions = {
     queueMicrotask(() => $('#new-todo')?.focus());
   },
   'save-paper'(el) {
-    const old = repo.text(READING) ?? '# Paper reading list\n';
-    repo.write(READING, `${old.replace(/\n+$/, '')}\n${/^- \[/m.test(old) ? '' : '\n'}- [ ] ${el.dataset.entry} added ${iso(new Date())}\n`);
+    const path = readingList(), old = repo.text(path) ?? '# Paper reading list\n';
+    repo.write(path, `${old.replace(/\n+$/, '')}\n${/^- \[/m.test(old) ? '' : '\n'}- [ ] ${el.dataset.entry} added ${iso(new Date())}\n`);
     toast('Saved to Paper reading list');
   },
   'new-note'() {
     let n = 1, name; do name = `notes/Note ${iso(new Date())}${n > 1 ? ` (${n})` : ''}.md`; while (n++ && repo.text(name) !== null);
-    const box = $('#view'); box.innerHTML = `<header class="top"><h1>New note</h1></header><label for="name">Name</label><input id="name" value="${esc(noteName(name))}" autocomplete="off"><p id="problem" class="problem" role="alert"></p><div class="row"><button class="main" data-act="name-note">Start writing</button><a href="#/notes" data-act="cancel">Cancel</a></div>`;
-    editing = { path: null }; $('#name').select();
+    noteForm({ title: 'New note', name: noteName(name), folder: '', act: 'name-note', button: 'Start writing', back: '#/notes' });
+    $('#name').select();
   },
   'name-note'() {
-    const name = $('#name').value.trim().replace(/\.md$/, '').split('/').map(s => s.trim()).join('/');
-    const problem = /[\\:*?"<>|#^[\]]/.test(name) ? 'Leave out these characters: \\ : * ? " < > | # ^ [ ]' : !name || name.split('/').some(s => !s || s.startsWith('.')) ? 'Enter a name that does not start with a dot.'
-      : repo.paths('notes/').some(p => p.toLowerCase() === `notes/${name}.md`.toLowerCase()) ? 'A note with this name exists already.' : '';
-    if (problem) return $('#problem').textContent = problem;
-    actions.create({ dataset: { path: `notes/${name}.md` } });
+    const path = formPath(); if (path) actions.create({ dataset: { path } });
+  },
+  'move-note'(el) {
+    const { path } = el.dataset;
+    if (repo.conflicts().includes(path)) return toast('First choose which version to keep');
+    noteForm({ title: 'Move or rename', name: noteName(path).split('/').pop(), folder: folderOf(path), act: 'move-ok', button: 'Save', back: link('note', path), path });
+    $('#folder').focus();
+  },
+  'move-ok'(el) {
+    const old = el.dataset.path, path = formPath(old); if (!path) return;
+    if (path !== old) { repo.write(path, repo.text(old)); repo.remove(old); toast('Note moved'); }
+    editing = null; const to = link('note', path);
+    if (location.hash === to) render(); else location.hash = to;
   },
   create(el) { const p = el.dataset.path; repo.write(p, `# ${noteName(p).split('/').pop()}\n\n`); location.hash = link('note', p, 'edit', 'new'); },
   cancel() { editing = null; render(); },
@@ -350,9 +400,14 @@ document.addEventListener('input', e => {
 });
 document.addEventListener('keydown', e => {
   if (e.key !== 'Enter' || e.isComposing) return;
-  const act = { 'new-todo': 'add-todo', name: 'name-note', token: 'connect' }[e.target.id];
+  if (['name', 'folder'].includes(e.target.id)) { e.preventDefault(); return $('#note-ok').click(); }
+  const act = { 'new-todo': 'add-todo', token: 'connect' }[e.target.id];
   if (act) { e.preventDefault(); actions[act](); }
 });
+document.addEventListener('toggle', e => { // remember which folders are open
+  const f = e.target; if (!f.matches?.('details.folder') || $('#search')?.value.trim()) return;
+  sessionStorage.folders = JSON.stringify([...openFolders().filter(k => k !== f.dataset.key), ...(f.open ? [f.dataset.key] : [])]);
+}, true);
 addEventListener('hashchange', () => {
   render(); scrollTo(0, 0);
   const [page, , , n] = route();

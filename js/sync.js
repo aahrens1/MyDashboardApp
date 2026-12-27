@@ -160,7 +160,9 @@ export class Repo {
   }
 
   async push() {
-    for (const { path } of [...this.files.values()].filter(r => isDirty(r) && !r.conflict)) {
+    // Deletions go last, so that a moved note is on GitHub before its old copy is removed.
+    const unsent = [...this.files.values()].filter(r => isDirty(r) && !r.conflict).sort((a, b) => (a.text === null) - (b.text === null));
+    for (const { path } of unsent) {
       const r = this.files.get(path);
       if (!r || !isDirty(r) || r.conflict) continue;
       const sent = r.text;

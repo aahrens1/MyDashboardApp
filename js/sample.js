@@ -33,5 +33,5 @@ export const sample = () => ({
   [`papers/${day(0)}.md`]: `# New papers (invented sample)\n\n## Highly relevant\n\n${paper('An Example Paper about Job Search', 'A. Author, B. Writer', 'Sample Journal', 'Two sentences would describe what the paper does. They would also give the main finding.', 'Example project')}${paper('A Second Example about Estimation', 'C. Scholar', 'arXiv', 'A short description would go here.', 'Example project')}\n## Other papers\n\n${paper('A Third Example', 'D. Person, E. Person', 'Working Paper 1', 'Description.')}\n_12 other papers were left out._\n`,
   'todo.md': '# To-dos\n\n## This week\n\n- [ ] Tick this box to try it\n- [ ] Add a to-do of your own below\n- [x] Open the dashboard\n\n## Later\n\n- [ ] Install the app on your phone\n',
   'notes/Welcome.md': '# Welcome\n\nThis is a sample note. Choose **Edit** to change it.\n\n- [ ] Boxes in notes can be ticked too\n- [[Second note]] links to another note\n',
-  'notes/Second note.md': '# Second note\n\n> Notes are plain Markdown files.\n\n| Kind | Example |\n|---|---|\n| Table | Like this one |\n',
+  'notes/Examples/Second note.md': '# Second note\n\n> Notes are plain Markdown files.\n\n| Kind | Example |\n|---|---|\n| Table | Like this one |\n',
 });
