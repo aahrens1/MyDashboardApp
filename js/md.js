@@ -90,4 +90,14 @@ export function addTodo(text, label, heading) {
   return lines.join('\n') + '\n';
 }
 
+// Problems of the scheduled tasks, from status.md. The tasks run several times a day,
+// so a last run more than a day ago means that they have stopped.
+export function taskProblems(text, now = new Date()) {
+  if (!text) return [];
+  const out = [...text.matchAll(/^- PROBLEM: (.*)$/gm)].map(m => m[1]);
+  const last = /^_Last run: (\d{4}-\d\d-\d\d) (\d\d:\d\d)_$/m.exec(text);
+  if (last && now - new Date(`${last[1]}T${last[2]}`) > 24 * 3600e3) out.unshift(`No task has run since ${last[1]}, ${last[2]}.`);
+  return out;
+}
+
 export const noteName = path => path.replace(/^notes\//, '').replace(/\.md$/, '');

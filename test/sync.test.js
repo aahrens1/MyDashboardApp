@@ -139,3 +139,11 @@ test('a moved note is saved in its new place before the old copy is deleted', as
   assert.deepEqual(g.log.filter(l => !l.startsWith('GET')), ['PUT contents/notes/Topic/A.md', 'DELETE contents/notes/A.md']);
   assert.deepEqual([...g.files.keys()], ['notes/Topic/A.md']); assert.equal(r.pending(), 0);
 });
+
+test('problems of the scheduled tasks are read', async () => {
+  const { taskProblems } = await import('../js/md.js');
+  const text = '# Task status\n\n_Last run: 2026-12-27 12:00_\n\n- PROBLEM: Czech news, 2026-12-27 07:37: Failed.\n- OK: To-do list, 2026-12-27 12:00: Saved.\n';
+  assert.deepEqual(taskProblems(text, new Date('2026-12-27T18:00')), ['Czech news, 2026-12-27 07:37: Failed.']);
+  assert.equal(taskProblems(text, new Date('2026-12-29T18:00')).length, 2);
+  assert.deepEqual(taskProblems(null), []);
+});

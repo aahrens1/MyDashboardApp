@@ -25,7 +25,7 @@ On a free GitHub account, Pages needs a public repository.
 
 ## Screens
 
-- **Today** shows open to-dos and papers to look at.
+- **Today** shows open to-dos and papers to look at, and a notice if the scheduled tasks have a problem (from `status.md`).
 - **News** shows the latest edition for each country, with a week to pick a day. The countries always shown are set in `PLACES` in `js/app.js`. Others appear once the folder `news/` has an edition for them.
 - **Papers** and **To-dos** can be ticked off.
 - **Notes** are grouped by their folder in `notes/`. "Move or rename" on a note changes its folder. A link such as `[[Name]]` also finds a note in another folder, if only one note has that name.

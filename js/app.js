@@ -3,7 +3,7 @@ import DOMPurify from '../vendor/purify.js';
 import { Repo } from './sync.js';
 import { openStorage } from './storage.js';
 import { sample } from './sample.js';
-import { toggle, taskLines, hideComments, parseSections, headlines, parsePapers, parseTodo, shortLabel, addTodo, noteName } from './md.js';
+import { toggle, taskLines, hideComments, parseSections, headlines, parsePapers, parseTodo, shortLabel, addTodo, taskProblems, noteName } from './md.js';
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
@@ -143,7 +143,9 @@ const datesOf = prefix => repo.paths(prefix).map(p => p.slice(prefix.length, -3)
 function today() {
   const todos = parseTodo(repo.text('todo.md') ?? '').flatMap(g => g.items).filter(t => !t.done);
   const papers = datesOf('papers/').reverse().flatMap(d => parsePapers(repo.text(`papers/${d}.md`)).slice(0, 1).flatMap(g => g.items.filter(i => !i.done).map(i => ({ ...i, path: `papers/${d}.md` }))));
+  const problems = taskProblems(repo.text('status.md'));
   return top(say(iso(new Date()), LONG))
+    + (problems.length ? `<div class="notice"><strong>Problem with the scheduled tasks</strong>${problems.map(p => `<p>${esc(p)}</p>`).join('')}</div>` : '')
     + `<div class="pair"><section><h2><a href="#/todo">To-dos</a></h2>${todos.length ? `<ul class="tasks">${todos.slice(0, 6).map(t => taskItem({ ...t, label: shortLabel(t.label), notes: [] }, 'todo.md')).join('')}</ul>${todos.length > 6 ? `<p class="more"><a href="#/todo">${todos.length - 6} more</a></p>` : ''}` : '<p class="empty">Nothing open.</p>'}</section>
       <section><h2><a href="#/papers">Papers to look at</a></h2>${papers.length ? `<ul class="tasks">${papers.slice(0, 5).map(i => `<li>${tick(i, i.path, i.title)}<span><a href="${esc(safeUrl(i.url))}" target="_blank" rel="noopener noreferrer">${esc(i.title)}</a></span></li>`).join('')}</ul>${papers.length > 5 ? `<p class="more"><a href="#/papers">${papers.length - 5} more</a></p>` : ''}` : '<p class="empty">All seen.</p>'}</section></div>`;
 }
