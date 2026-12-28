@@ -3,7 +3,7 @@ import DOMPurify from '../vendor/purify.js';
 import { Repo } from './sync.js';
 import { openStorage } from './storage.js';
 import { sample } from './sample.js';
-import { toggle, taskLines, hideComments, parseSections, headlines, parsePapers, parseTodo, shortLabel, addTodo, taskProblems, parseConferences, noteName } from './md.js';
+import { toggle, taskLines, hideComments, parseSections, headlines, parsePapers, parseTodo, shortLabel, addTodo, taskProblems, parseConferences, parseConcerts, noteName } from './md.js';
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
@@ -24,7 +24,7 @@ const PLACES = { portugal: 'Portugal', czech: 'Czech Republic' };
 const place = k => PLACES[k] ?? k[0].toUpperCase() + k.slice(1).replace(/-/g, ' ');
 const ICONS = {
   today: 'M4 5h16v15H4zM4 10h16M8 3v4M16 3v4', news: 'M4 5h13v14H6a2 2 0 0 1-2-2zM17 9h3v8a2 2 0 0 1-2 2h-1M7 9h7M7 12h7M7 15h4', papers: 'M6 3h9l4 4v14H6zM9 11h7M9 15h7', todo: 'M4 6l2 2 3-4M4 17l2 2 3-4M13 7h7M13 18h7',
-  conferences: 'M4 4h16v10H4zM12 14v3M8 20l4-3 4 3M8 8h8M8 11h5', notes: 'M5 4h14v11l-5 5H5zM14 20v-5h5', settings: 'M4 7h9M17 7h3M4 17h3M11 17h9M15 5v4M9 15v4',
+  conferences: 'M4 4h16v10H4zM12 14v3M8 20l4-3 4 3M8 8h8M8 11h5', concerts: 'M9 18V6l10-2v12M9 18a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0M19 16a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0', notes: 'M5 4h14v11l-5 5H5zM14 20v-5h5', settings: 'M4 7h9M17 7h3M4 17h3M11 17h9M15 5v4M9 15v4',
 };
 
 DOMPurify.addHook('afterSanitizeAttributes', n => {
@@ -92,7 +92,7 @@ async function sync() {
 // --- Frame ---
 
 const route = () => location.hash.replace(/^#\/?/, '').split('/').map(decodeURIComponent);
-const TABS = [['today', 'Today'], ['news', 'News'], ['papers', 'Papers'], ['todo', 'To-dos'], ['conferences', 'Conferences'], ['notes', 'Notes'], ['settings', 'Settings']];
+const TABS = [['today', 'Today'], ['news', 'News'], ['papers', 'Papers'], ['todo', 'To-dos'], ['conferences', 'Conferences'], ['concerts', 'Concerts'], ['notes', 'Notes'], ['settings', 'Settings']];
 
 function syncText() {
   if (config?.demo) return 'Sample data';
@@ -107,7 +107,7 @@ function syncText() {
 function renderChrome() {
   const [page] = route(); const active = { note: 'notes', '': 'today' }[page] ?? page;
   $('#nav').hidden = !config;
-  $('#nav').innerHTML = TABS.map(([k, label]) => `<a href="#/${k}" ${k === active ? 'aria-current="page"' : ''}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${ICONS[k]}"/></svg><span>${label}</span></a>`).join('')
+  $('#nav').innerHTML = TABS.map(([k, label]) => `<a class="to-${k}" href="#/${k}" ${k === active ? 'aria-current="page"' : ''}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${ICONS[k]}"/></svg><span>${label}</span></a>`).join('')
     + `<button class="sync" data-act="sync" title="Sync now">${esc(syncText())}</button>`;
   const s = $('#sync-small'); if (s) s.textContent = syncText();
   const open = route()[1], clash = config ? repo.conflicts() : [];
@@ -124,7 +124,7 @@ function render(keep = false) {
   const typing = keep && document.activeElement?.matches?.('#view input, #view textarea') ? { id: document.activeElement.id, value: document.activeElement.value, at: document.activeElement.selectionStart } : null;
   const opened = keep ? [...document.querySelectorAll('#view details[open]')].map(d => d.dataset.key) : [];
   if (keep && page === 'settings') return renderChrome();
-  const view = !config ? setup : { '': today, today, news, papers, todo, conferences, notes, note, settings: setup }[page] ?? today;
+  const view = !config ? setup : { '': today, today, news, papers, todo, conferences, concerts, notes, note, settings: setup }[page] ?? today;
   const y = scrollY;
   $('#view').innerHTML = view(a, b, c);
   $('#view').className = view.name;
@@ -135,7 +135,7 @@ function render(keep = false) {
   if (keep) scrollTo(0, y);
 }
 
-const top = (title, extra = '') => `<header class="top"><h1>${title}</h1>${extra}<button id="sync-small" data-act="sync">${esc(syncText())}</button></header>`;
+const top = (title, extra = '') => `<header class="top"><h1>${title}</h1>${extra}<button id="sync-small" data-act="sync">${esc(syncText())}</button><a class="gear" href="#/settings" aria-label="Settings"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${ICONS.settings}"/></svg></a></header>`;
 
 // --- Today ---
 
@@ -247,6 +247,19 @@ function conferences() {
     + `<section><h2>Open calls</h2>${open.length ? list(open) : '<p class="empty">No open calls.</p>'}</section>`
     + (waiting.length ? `<section><h2>No deadline yet</h2>${list(waiting)}</section>` : '')
     + (closed.length ? `<details data-key="closed"><summary>${closed.length} closed</summary>${list(closed)}</details>` : '');
+}
+
+// --- Concerts ---
+
+function concerts() {
+  const now = iso(new Date()), text = repo.text('concerts.md');
+  if (text === null) return top('Concerts') + '<p class="empty">No list yet. It appears here once the concerts task has saved one.</p>';
+  const { checked, cities } = parseConcerts(text, now);
+  const item = i => `<li><p class="due"><b>${say(i.date, { day: 'numeric', month: 'short' })}</b><span>${say(i.date, { weekday: 'short' })}${i.date.slice(0, 4) === now.slice(0, 4) ? '' : ` ${i.date.slice(0, 4)}`}</span></p>
+    <div><h3><a href="${esc(safeUrl(i.url))}" target="_blank" rel="noopener noreferrer">${esc(i.name)}</a>${i.fresh ? ' <mark>New</mark>' : ''}</h3>${i.venue ? `<p>${esc(i.venue)}</p>` : ''}${i.note ? `<p class="fit">${esc(i.note)}</p>` : ''}
+    ${i.checked && i.checked < checked ? `<p class="fit">Last confirmed on ${say(i.checked, { day: 'numeric', month: 'long' })}.</p>` : ''}</div></li>`;
+  return top('Concerts') + (checked ? `<p class="hint">Artists from your Spotify playlist, checked on ${say(checked, LONG)}.</p>` : '')
+    + (cities.map(([city, list]) => `<section><h2>${esc(city)}</h2><ul class="calls">${list.map(item).join('')}</ul></section>`).join('') || '<p class="empty">No upcoming concerts found.</p>');
 }
 
 // --- Notes ---

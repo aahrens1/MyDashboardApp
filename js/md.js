@@ -100,22 +100,40 @@ export function taskProblems(text, now = new Date()) {
   return out;
 }
 
-// Reads conferences.md. Groups by today's date, because the file is only written once a week.
-export function parseConferences(text, today) {
+// Entries of conferences.md and concerts.md: a linked name, followed by lines such as "Date: 2027-02-16".
+function parseEntries(text) {
   const items = [];
   for (const line of (text ?? '').split('\n')) {
     const head = /^- \*\*\[(.*)\]\((\S+)\)\*\*$/.exec(line), field = /^\t- (\w+): (.+)$/.exec(line);
     if (head) items.push({ name: head[1], url: head[2] });
     else if (field && items.length) items.at(-1)[field[1].toLowerCase()] = field[2];
   }
+  return items;
+}
+const checkedOn = text => /^_Last checked: (\d{4}-\d\d-\d\d)_$/m.exec(text ?? '')?.[1] ?? '';
+
+// Groups by today's date, because the file is only written once a week.
+export function parseConferences(text, today) {
+  const items = parseEntries(text);
   const ahead = items.filter(i => !i.dates || i.dates.slice(-10) >= today);
   const by = (list, key) => list.sort((a, b) => (a[key] ?? '9999').localeCompare(b[key] ?? '9999'));
   return {
-    checked: /^_Last checked: (\d{4}-\d\d-\d\d)_$/m.exec(text ?? '')?.[1] ?? '',
+    checked: checkedOn(text),
     open: by(ahead.filter(i => i.deadline >= today), 'deadline'),
     waiting: by(ahead.filter(i => !i.deadline), 'dates'),
     closed: by(ahead.filter(i => i.deadline < today), 'dates'),
   };
+}
+
+// Concerts from today on, by city. "fresh" marks those that the last check added to an older list.
+export function parseConcerts(text, today) {
+  const all = parseEntries(text), checked = checkedOn(text), cities = new Map();
+  const older = all.some(i => i.added && i.added < checked);
+  for (const i of all.filter(i => i.date >= today).sort((a, b) => a.date.localeCompare(b.date))) {
+    if (!cities.has(i.city)) cities.set(i.city, []);
+    cities.get(i.city).push({ ...i, fresh: older && i.added === checked });
+  }
+  return { checked, cities: [...cities].sort((a, b) => a[0].localeCompare(b[0])) };
 }
 
 export const noteName = path => path.replace(/^notes\//, '').replace(/\.md$/, '');

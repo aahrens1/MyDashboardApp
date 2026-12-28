@@ -34,6 +34,8 @@ export const sample = () => ({
   'todo.md': '# To-dos\n\n## This week\n\n- [ ] Tick this box to try it\n- [ ] Add a to-do of your own below\n- [x] Open the dashboard\n\n## Later\n\n- [ ] Install the app on your phone\n',
   'conferences.md': `# Conference deadlines\n\n_Last checked: ${day(0)}_\n\n${[['Sample Labor Workshop', -9, -80], ['Sample Conference on Migration and a Rather Long Title', -40, -150], ['Sample Meeting', null, -200], ['Sample Congress', 20, -30]].map(([n, d, s]) =>
     `- **[${n}](https://example.com/)**\n${d === null ? '' : `\t- Deadline: ${day(d)}\n`}\t- Dates: ${day(s)} to ${day(s - 2)}\n\t- Place: Example City\n\t- Fit: An invented topic\n`).join('')}`,
+  'concerts.md': `# Concerts\n\n_Last checked: ${day(0)}_\n\n${[['Sample Band', 'Prague', -12, 0], ['The Invented Orchestra with a Long Name', 'Hamburg', -30, 7], ['Another Sample', 'Prague', -45, 7]].map(([n, c, d, a]) =>
+    `- **[${n}](https://example.com/)**\n\t- Date: ${day(d)}\n\t- City: ${c}\n\t- Venue: Example Hall\n\t- Added: ${day(a)}\n\t- Checked: ${day(a)}\n`).join('')}`,
   'notes/Welcome.md': '# Welcome\n\nThis is a sample note. Choose **Edit** to change it.\n\n- [ ] Boxes in notes can be ticked too\n- [[Second note]] links to another note\n',
   'notes/Examples/Second note.md': '# Second note\n\n> Notes are plain Markdown files.\n\n| Kind | Example |\n|---|---|\n| Table | Like this one |\n',
 });

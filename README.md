@@ -29,7 +29,9 @@ On a free GitHub account, Pages needs a public repository.
 - **News** shows the latest edition for each country, with a week to pick a day. The countries always shown are set in `PLACES` in `js/app.js`. Others appear once the folder `news/` has an edition for them.
 - **Papers** and **To-dos** can be ticked off.
 - **Conferences** lists submission deadlines from `conferences.md`, the next one first. Deadlines within 14 days are highlighted. The page only shows the file, which a weekly task writes.
+- **Concerts** lists concerts by artists of a playlist, by city, from `concerts.md`. A weekly task writes this file too.
 - **Notes** are grouped by their folder in `notes/`. "Move or rename" on a note changes its folder. A link such as `[[Name]]` also finds a note in another folder, if only one note has that name.
+- **Settings** is in the menu on a computer, and behind the icon at the top right on a phone.
 
 ## The access key
 
@@ -47,7 +49,7 @@ The key is stored unencrypted in the browser of that device. GitHub Pages sites 
 | File | Purpose |
 |---|---|
 | `js/sync.js` | Local copy, GitHub access and merging |
-| `js/md.js` | Reads news, papers, to-dos and conferences from Markdown |
+| `js/md.js` | Reads news, papers, to-dos, conferences and concerts from Markdown |
 | `js/app.js` | Screens and actions |
 | `js/storage.js` | Browser database |
 | `sw.js` | Makes the app open without a connection. Add new files to its list. |

@@ -160,3 +160,16 @@ test('conferences are grouped by the current date', async () => {
   const g = github({ 'conferences.md': text }), repo = make(g); await repo.sync();
   assert.deepEqual(repo.paths(), ['conferences.md']);
 });
+
+test('concerts are grouped by city, without past ones', async () => {
+  const { parseConcerts } = await import('../js/md.js');
+  const c = (n, city, date, added) => `- **[${n}](https://a.b/${n})**\n\t- Date: ${date}\n\t- City: ${city}\n\t- Added: ${added}\n`;
+  const text = '# Concerts\n\n_Last checked: 2027-01-04_\n\n' + c('late', 'Prague', '2027-03-01', '2026-12-28') + c('new', 'Prague', '2027-02-01', '2027-01-04') + c('past', 'Lisbon', '2027-01-05', '2026-12-28') + c('ham', 'Hamburg', '2027-01-06', '2026-12-28');
+  const r = parseConcerts(text, '2027-01-06');
+  assert.deepEqual(r.cities.map(([k, l]) => [k, l.map(i => i.name)]), [['Hamburg', ['ham']], ['Prague', ['new', 'late']]]);
+  assert.deepEqual(r.cities[1][1].map(i => i.fresh), [true, false]);
+  assert.equal(parseConcerts(text.replaceAll('2026-12-28', '2027-01-04'), '2027-01-06').cities[1][1][0].fresh, false);
+  assert.deepEqual(parseConcerts(null, '2027-01-06').cities, []);
+  const g = github({ 'concerts.md': text }), repo = make(g); await repo.sync();
+  assert.deepEqual(repo.paths(), ['concerts.md']);
+});
