@@ -10,7 +10,7 @@
 import { diff3Merge } from '../vendor/diff3.js';
 
 const LAG_MS = 2 * 60 * 1000; // GitHub's file list can trail a save by a moment
-const WANTED = /^(todo\.md|status\.md|(news|papers|notes)\/.+\.md)$/;
+const WANTED = /^(todo\.md|status\.md|conferences\.md|(news|papers|notes)\/.+\.md)$/;
 
 export class SyncError extends Error {
   constructor(kind, message) { super(message); this.kind = kind; }

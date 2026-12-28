@@ -100,4 +100,22 @@ export function taskProblems(text, now = new Date()) {
   return out;
 }
 
+// Reads conferences.md. Groups by today's date, because the file is only written once a week.
+export function parseConferences(text, today) {
+  const items = [];
+  for (const line of (text ?? '').split('\n')) {
+    const head = /^- \*\*\[(.*)\]\((\S+)\)\*\*$/.exec(line), field = /^\t- (\w+): (.+)$/.exec(line);
+    if (head) items.push({ name: head[1], url: head[2] });
+    else if (field && items.length) items.at(-1)[field[1].toLowerCase()] = field[2];
+  }
+  const ahead = items.filter(i => !i.dates || i.dates.slice(-10) >= today);
+  const by = (list, key) => list.sort((a, b) => (a[key] ?? '9999').localeCompare(b[key] ?? '9999'));
+  return {
+    checked: /^_Last checked: (\d{4}-\d\d-\d\d)_$/m.exec(text ?? '')?.[1] ?? '',
+    open: by(ahead.filter(i => i.deadline >= today), 'deadline'),
+    waiting: by(ahead.filter(i => !i.deadline), 'dates'),
+    closed: by(ahead.filter(i => i.deadline < today), 'dates'),
+  };
+}
+
 export const noteName = path => path.replace(/^notes\//, '').replace(/\.md$/, '');

@@ -3,7 +3,7 @@ import DOMPurify from '../vendor/purify.js';
 import { Repo } from './sync.js';
 import { openStorage } from './storage.js';
 import { sample } from './sample.js';
-import { toggle, taskLines, hideComments, parseSections, headlines, parsePapers, parseTodo, shortLabel, addTodo, taskProblems, noteName } from './md.js';
+import { toggle, taskLines, hideComments, parseSections, headlines, parsePapers, parseTodo, shortLabel, addTodo, taskProblems, parseConferences, noteName } from './md.js';
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
@@ -24,7 +24,7 @@ const PLACES = { portugal: 'Portugal', czech: 'Czech Republic' };
 const place = k => PLACES[k] ?? k[0].toUpperCase() + k.slice(1).replace(/-/g, ' ');
 const ICONS = {
   today: 'M4 5h16v15H4zM4 10h16M8 3v4M16 3v4', news: 'M4 5h13v14H6a2 2 0 0 1-2-2zM17 9h3v8a2 2 0 0 1-2 2h-1M7 9h7M7 12h7M7 15h4', papers: 'M6 3h9l4 4v14H6zM9 11h7M9 15h7', todo: 'M4 6l2 2 3-4M4 17l2 2 3-4M13 7h7M13 18h7',
-  notes: 'M5 4h14v11l-5 5H5zM14 20v-5h5', settings: 'M4 7h9M17 7h3M4 17h3M11 17h9M15 5v4M9 15v4',
+  conferences: 'M4 4h16v10H4zM12 14v3M8 20l4-3 4 3M8 8h8M8 11h5', notes: 'M5 4h14v11l-5 5H5zM14 20v-5h5', settings: 'M4 7h9M17 7h3M4 17h3M11 17h9M15 5v4M9 15v4',
 };
 
 DOMPurify.addHook('afterSanitizeAttributes', n => {
@@ -92,7 +92,7 @@ async function sync() {
 // --- Frame ---
 
 const route = () => location.hash.replace(/^#\/?/, '').split('/').map(decodeURIComponent);
-const TABS = [['today', 'Today'], ['news', 'News'], ['papers', 'Papers'], ['todo', 'To-dos'], ['notes', 'Notes'], ['settings', 'Settings']];
+const TABS = [['today', 'Today'], ['news', 'News'], ['papers', 'Papers'], ['todo', 'To-dos'], ['conferences', 'Conferences'], ['notes', 'Notes'], ['settings', 'Settings']];
 
 function syncText() {
   if (config?.demo) return 'Sample data';
@@ -124,7 +124,7 @@ function render(keep = false) {
   const typing = keep && document.activeElement?.matches?.('#view input, #view textarea') ? { id: document.activeElement.id, value: document.activeElement.value, at: document.activeElement.selectionStart } : null;
   const opened = keep ? [...document.querySelectorAll('#view details[open]')].map(d => d.dataset.key) : [];
   if (keep && page === 'settings') return renderChrome();
-  const view = !config ? setup : { '': today, today, news, papers, todo, notes, note, settings: setup }[page] ?? today;
+  const view = !config ? setup : { '': today, today, news, papers, todo, conferences, notes, note, settings: setup }[page] ?? today;
   const y = scrollY;
   $('#view').innerHTML = view(a, b, c);
   $('#view').className = view.name;
@@ -219,6 +219,34 @@ function todo() {
       ${names.length ? `<label for="new-group">List</label><select id="new-group">${names.map(n => `<option ${n === sessionStorage.group ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select>` : ''}<button class="main" data-act="add-todo">Add</button></div>`
     + groups.map(g => { const open = g.items.filter(t => !t.done); if (g.title === 'Completed' && !open.length) return ''; return `<section>${g.title ? `<h2>${esc(g.title)}</h2>` : ''}${open.length ? `<ul class="tasks">${open.map(t => taskItem(t, 'todo.md')).join('')}</ul>` : '<p class="empty">Nothing open.</p>'}</section>`; }).join('')
     + (done.length ? `<details data-key="done"><summary>${done.length} done</summary><ul class="tasks">${done.map(t => taskItem(t, 'todo.md')).join('')}</ul></details>` : '');
+}
+
+// --- Conferences ---
+
+const span = dates => {
+  const [a, b = a] = dates.split(' to '), end = { day: 'numeric', month: 'long', year: 'numeric' };
+  if (a === b) return say(a, end);
+  return `${say(a, a.slice(0, 7) === b.slice(0, 7) ? { day: 'numeric' } : a.slice(0, 4) === b.slice(0, 4) ? { day: 'numeric', month: 'long' } : end)} – ${say(b, end)}`;
+};
+function conferences() {
+  const now = iso(new Date()), text = repo.text('conferences.md');
+  if (text === null) return top('Conferences') + '<p class="empty">No list yet. It appears here once the conferences task has saved one.</p>';
+  const { checked, open, waiting, closed } = parseConferences(text, now);
+  const left = d => { const n = Math.round((asDate(d) - asDate(now)) / 864e5); return n === 0 ? 'today' : n === 1 ? 'tomorrow' : `${n} days left`; };
+  const item = i => {
+    const source = /^\[(.+)\]\((\S+)\)$/.exec(i.source ?? ''), days = i.deadline >= now ? left(i.deadline) : '';
+    const doubt = !i.deadline ? '' : [source?.[1] === 'other site' ? `Deadline from <a href="${esc(safeUrl(source[2]))}" target="_blank" rel="noopener noreferrer">another site</a>, not the organiser.` : '',
+      days && i.checked && i.checked < checked ? `Deadline last confirmed on ${say(i.checked, { day: 'numeric', month: 'long' })}.` : ''].filter(Boolean).join(' ');
+    return `<li><p class="due ${days && i.deadline <= soon ? 'soon' : ''}">${i.deadline ? `<b>${say(i.deadline, { day: 'numeric', month: 'short', ...(i.deadline.slice(0, 4) !== now.slice(0, 4) && !days && { year: 'numeric' }) })}</b><span>${days || 'closed'}</span>` : '<span>Not announced</span>'}</p>
+      <div><h3><a href="${esc(safeUrl(i.url))}" target="_blank" rel="noopener noreferrer">${esc(i.name)}</a></h3><p>${esc([i.place, i.dates && span(i.dates)].filter(Boolean).join(', '))}</p>
+      ${i.fit ? `<p class="fit">${esc(i.fit)}</p>` : ''}${i.note ? `<p class="fit">${esc(i.note)}</p>` : ''}${doubt ? `<p class="fit">${doubt}</p>` : ''}</div></li>`;
+  };
+  const soonDay = asDate(now); soonDay.setDate(soonDay.getDate() + 14); const soon = iso(soonDay);
+  const list = l => `<ul class="calls">${l.map(item).join('')}</ul>`;
+  return top('Conferences') + (checked ? `<p class="hint">Submission deadlines, checked on ${say(checked, LONG)}. Look at the call itself before you submit.</p>` : '')
+    + `<section><h2>Open calls</h2>${open.length ? list(open) : '<p class="empty">No open calls.</p>'}</section>`
+    + (waiting.length ? `<section><h2>No deadline yet</h2>${list(waiting)}</section>` : '')
+    + (closed.length ? `<details data-key="closed"><summary>${closed.length} closed</summary>${list(closed)}</details>` : '');
 }
 
 // --- Notes ---

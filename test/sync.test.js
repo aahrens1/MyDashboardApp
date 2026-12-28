@@ -147,3 +147,16 @@ test('problems of the scheduled tasks are read', async () => {
   assert.equal(taskProblems(text, new Date('2026-12-29T18:00')).length, 2);
   assert.deepEqual(taskProblems(null), []);
 });
+
+test('conferences are grouped by the current date', async () => {
+  const { parseConferences } = await import('../js/md.js');
+  const c = (n, d, dates) => `- **[${n}](https://a.b/${n})**\n${d ? `\t- Deadline: ${d}\n` : ''}\t- Dates: ${dates}\n\t- Fit: x: y\n`;
+  const text = '# Conference deadlines\n\n_Last checked: 2026-12-28_\n\n## Open calls\n\n' + c('late', '2027-02-01', '2027-06-01 to 2027-06-02') + c('first', '2027-01-10', '2027-04-01')
+    + c('none', '', '2027-07-01') + c('gone', '2026-12-29', '2027-05-01') + c('over', '2026-12-01', '2026-12-30 to 2026-12-31');
+  const r = parseConferences(text, '2027-01-10');
+  assert.deepEqual([r.open, r.waiting, r.closed].map(l => l.map(i => i.name)), [['first', 'late'], ['none'], ['gone']]);
+  assert.equal(r.checked, '2026-12-28'); assert.equal(r.open[0].fit, 'x: y'); assert.equal(r.open[0].url, 'https://a.b/first');
+  assert.deepEqual(parseConferences(null, '2027-01-10').open, []);
+  const g = github({ 'conferences.md': text }), repo = make(g); await repo.sync();
+  assert.deepEqual(repo.paths(), ['conferences.md']);
+});
